@@ -58,8 +58,22 @@ def table(path, placement, variant=None):
                     field = label.strip().casefold()
                     if field == "units used":
                         field = "units"
-                    if placement and field == "altium designer pick and place locations" and not any(cells[1:]):
+                    if (placement and not seen and field == "altium designer pick and place locations"
+                            and not any(cells[1:])):
+                        seen.add("title")
                         continue
+                    # Designer may print the output path verbatim, even with commas.
+                    # Treat it as a label only. Never open paths supplied by a report.
+                    if (seen == {"title"} and re.fullmatch(
+                            r"(?:[A-Za-z]:[\\/]|\\\\).+\.csv", ",".join(cells).strip(), re.I)):
+                        seen.add("output path")
+                        continue
+                    if "title" in seen and len(cells) == 1:
+                        if re.fullmatch(r"={3,}", cells[0].strip()):
+                            continue
+                        if cells[0].strip().casefold() == "file design information:":
+                            seen.add("information")
+                            continue
                     if placement and (sep or len(cells) >= 2) and not any(cells[2:]) and field in {
                             "filename", "date", "time", "revision", "variant", "units"}:
                         other = cells[1].strip() if len(cells) > 1 else ""

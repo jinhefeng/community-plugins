@@ -34,6 +34,21 @@ class AltiumCsv(unittest.TestCase):
         self.placements.write_text(placements, encoding="utf-8")
         return altium_csv.normalize(self.bom, self.placements, self.dest, units=units)
 
+    def test_designer_report_banner_keeps_units_and_never_follows_the_printed_path(self):
+        banner = ("Altium Designer Pick and Place Locations\r\n"
+                  "D:\\Project, Revision B\\Pick Place for Light.csv\r\n\r\n"
+                  "========================\r\nFile Design Information:\r\n\r\n"
+                  "Date: 14/04/25\r\nTime: 17:09\r\nRevision: B\r\n"
+                  "Variant: No variations\r\nUnits used: mm\r\n\r\n")
+        rows = ('"Designator","Layer","Center-X(mm)","Center-Y(mm)","Rotation","Ref-Y(mm)"\r\n'
+                '"C1","BottomLayer","90.0000mm","71.0000mm","180","-71.0000"\r\n')
+        with self.assertRaises(ValueError):
+            self.convert(placements=banner + "unrecognized line\r\n" + rows)
+        with self.assertRaises(ValueError):
+            self.convert(placements=banner.replace("used: mm", "used: mil") + rows)
+        self.convert(placements=banner + rows)
+        self.assertIn("C1,90,71,bottom,180", (self.dest / "placements.csv").read_text())
+
     def test_grouped_variant_and_manual_fit_reach_procurement(self):
         bom = ("\ufeffDesignator,Quantity,Comment,Manufacturer 1,Manufacturer Part Number 1,Fitted,Manual Reason\r\n"
                '"R2, R1; R3 R4",4,10k,"Example, Inc.",00991,Fitted,\r\n'

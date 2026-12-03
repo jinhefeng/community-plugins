@@ -47,7 +47,10 @@ Exclude unpopulated parts, manual fits and non-BOM markers such as fiducials.
 | `Rotation` | Signed decimal degrees, preserved without wrapping or rounding. |
 
 Spaces and hyphens in headings are interchangeable. The reader accepts the
-Altium pick-and-place title and common report metadata above the headings.
+Altium pick-and-place title, printed Windows export path, separator,
+File Design Information block and common metadata above the headings.
+The printed path is never opened. Check the original for private paths
+before sharing it anywhere.
 If the report names a variant, use that exact spelling for `--variant`.
 Capture rejects a conflicting variant. Check variant coverage manually when
 the export omits it. Review the BOM and project revision separately.
