@@ -56,10 +56,51 @@ def xml_pins(body):
             yield name, ref, node.get("pin")
 
 
+def protel_pins(body):
+    """Read flat Protel v1 component and net blocks. Never guess a pin delimiter."""
+    refs, nets = set(), set()
+    lines = iter(body.splitlines())
+    for start in lines:
+        if not start.strip():
+            continue
+        if start not in ("[", "("):
+            raise ValueError("Expected a Protel v1 component or net block")
+        end = "]" if start == "[" else ")"
+        fields = []
+        for line in lines:
+            if line == end:
+                break
+            if line in ("[", "]", "(", ")"):
+                raise ValueError("Nested or mismatched Protel block")
+            fields.append(line)
+        else:
+            raise ValueError("Truncated Protel block")
+        if start == "[":
+            # Physical designator, footprint, part type, optional empty lines.
+            if nets or len(fields) < 3 or any(fields[3:]):
+                raise ValueError("Expected flat Protel v1 components before nets")
+            ref = label(fields[0])
+            if ref in refs or "?" in ref:
+                raise ValueError(f"Duplicate or unannotated Protel designator {ref!r}")
+            refs.add(ref)
+            continue
+        if len(fields) < 2 or fields[0] in nets:
+            raise ValueError("Empty or duplicate Protel net")
+        name = label(fields[0])
+        nets.add(name)
+        for node in fields[1:]:
+            matches = [(node[:i], node[i+1:]) for i, char in enumerate(node)
+                       if char == "-" and node[:i] in refs]
+            if len(matches) != 1 or any(c.isspace() for c in node):
+                raise ValueError(f"Unknown or ambiguous Protel pin {node!r}. Use a compiled CSV.")
+            yield name, *matches[0]
+
+
 def inventory(path):
     raw = path.read_bytes()
     body = raw.decode("utf-8-sig")
-    rows = xml_pins(body) if path.suffix.lower() == ".xml" else csv_pins(body)
+    readers = {".xml": xml_pins, ".net": protel_pins, ".csv": csv_pins}
+    rows = readers[path.suffix.lower()](body)
     nets, seen = {}, set()
     for row in rows:
         name, ref, pin = map(label, row)
@@ -69,7 +110,10 @@ def inventory(path):
         nets.setdefault(name, set()).add((ref, pin))
     if not seen:
         raise ValueError(f"No pins in {path.name}")
-    return nets, {"nets": len(nets), "pins": len(seen), "sha256": sha256(raw).hexdigest()}
+    info = {"nets": len(nets), "pins": len(seen), "sha256": sha256(raw).hexdigest()}
+    if path.suffix.lower() == ".net":
+        info["coverage"] = "Listed Protel v1 connections only. Check omitted single-pin nets and unassigned pins in Designer."
+    return nets, info
 
 
 def difference(left, right):
@@ -83,8 +127,8 @@ def difference(left, right):
 
 def compare(expected: Path, observed: Path, renames: list[str]) -> dict:
     """Apply explicit, simultaneous expected-net renames and compare every listed pin."""
-    if expected.suffix.lower() not in (".csv", ".xml") or observed.suffix.lower() != ".csv":
-        raise ValueError("Supply expected .csv or KiCad .xml and observed .csv")
+    if expected.suffix.lower() not in (".csv", ".xml", ".net") or observed.suffix.lower() not in (".csv", ".net"):
+        raise ValueError("Use pin CSV or Protel v1 .net files. The expectation may also be KiCad XML.")
     try:
         if not expected.is_file() or not observed.is_file() or expected.samefile(observed):
             raise ValueError("Supply two distinct pin inventory files")

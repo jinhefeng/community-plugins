@@ -28,10 +28,12 @@ def plugin_files():
     entry, = (p for p in catalog["plugins"] if p["name"] == "physical-engineering")
     if entry["source"] != {"source": "local", "path": "./" + PLUGIN}:
         raise ValueError("Expected the local Physical Engineering marketplace entry")
+    # The guide moves from tests/physical-engineering/support/altium to the ZIP root.
+    guide = (HERE / "altium/START-HERE.md").read_bytes().replace(b"](../../../../plugins/", b"](plugins/")
     files = {MARKET: encoded({"name": "physical-engineering-preview",
                               "interface": {"displayName": "Physical Engineering Preview"},
                               "plugins": [entry]}),
-             "START-HERE.md": (HERE / "altium/START-HERE.md").read_bytes()}
+             "START-HERE.md": guide}
     names = subprocess.check_output(
         ["git", "ls-files", "-z", "--", PLUGIN], cwd=ROOT)
     for name in names.decode().split("\0"):

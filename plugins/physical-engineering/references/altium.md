@@ -56,18 +56,19 @@ simulate a tool result or silently fall back to another editor.
 1. Use `ad_design_project_list` and `ad_design_projectvariant_list`. Match
    the active instance, project and variant to the request. Stop on ambiguity.
    Record the build and save a working copy before edits.
-2. Use `ad_schematic_summary_details` and read-only compiled queries with
+2. Run `ad_schematic_erc_run` to refresh the compiled model. Inspect
+   `ad_schematic_erc_list` and `ad_schematic_erc_details` for disabled
+   checks, exceptions and findings. Preserve the original reports.
+3. Use `ad_schematic_summary_details` and read-only compiled queries with
    `ad_schematic_script_run`. Read all sheets and pages. Save the actual
    connected pins to `observed.csv` with header `Net,Designator,Pin` and
    one row per electrical pin number. Include power pins and single-pin
    nets. Use physical designators for repeated channels. Record filters and
    unassigned pins separately. Check coverage against the compiled counts.
-3. Run `ad_schematic_erc_run`. Inspect `ad_schematic_erc_list` and
-   `ad_schematic_erc_details` for disabled checks, exceptions and findings.
-   Preserve the original reports. Missing results remain open.
 4. For an authorized change, inspect the affected sheet and intended pin
    table. If experimental editing is already enabled, use the available
-   component and wire tools, then `ad_schematic_sheet_verify` where present.
+   component tools and `ad_schematic_wire_create` as appropriate, then
+   `ad_schematic_sheet_verify` where present.
    Otherwise perform the edit in Designer. Never enable experimental writes,
    suppress rules or publish a workspace change on the user's behalf without
    approval. Save, reopen, recompile and query the resulting pins again.
@@ -75,12 +76,24 @@ simulate a tool result or silently fall back to another editor.
    adjusted for the requested change, or a KiCad XML netlist. Do not generate
    the observed table by copying the expectation. Keep both files and the diff.
 
+## Compare a schematic export with or without MCP
+
+In Designer, compile the selected project. In the schematic editor use
+[Design → Netlist for Project](https://www.altium.com/documentation/altium-designer/interfacing-to-other-design-tools-overview)
+and select **Protel**. Keep the project-wide export. The reader accepts
+UTF-8 or ASCII flat [Protel v1](https://www.altium.com/documentation/altium-designer/scripting/script-example-analysis)
+`.net` files with bracketed component records and parenthesized lists
+of designator-pin connections. For Protel2, ambiguous names or other
+formats, use the compiled CSV path above.
+
 ```powershell
-py -3.14 $ad compare-nets .\expected.csv .\observed.csv
+py -3.14 $ad compare-nets .\expected.csv .\Indicator.NET
 ```
 
-Either use the same CSV header on both sides or pass a KiCad XML netlist
-as the first file. Use `--rename '/LED_A=LED_A'` only for a confirmed name
+Either side can be a Protel v1 file or a `Net,Designator,Pin` CSV. The first
+file can also be a KiCad XML netlist. The Protel exporter can omit single-pin
+nets. Investigate missing pins in Designer and retain the original difference.
+Use `--rename '/LED_A=LED_A'` only for a confirmed name
 change. A mismatch returns nonzero and lists missing and extra pins. A match
 covers only the listed connections. Check aliases, unassigned pins and
 component identities independently.

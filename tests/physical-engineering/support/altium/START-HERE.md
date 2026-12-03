@@ -2,7 +2,7 @@
 
 This preview uses a small 3.3 V indicator as a reference. Keep the extracted
 kit intact. Record results on your Windows installation using the
-[qualification checklist](plugins/physical-engineering/references/altium-qualification.md).
+[qualification checklist](../../../../plugins/physical-engineering/references/altium-qualification.md).
 You need Codex CLI, Python 3.14 and a licensed Designer installation with
 scripting. The live Codex schematic tools also require the separate Designer
 MCP extension and license. You can do the manual checks without MCP.
@@ -39,7 +39,7 @@ Copy-Item "$control\route.json" .
 ## Make a disposable Designer project
 
 The recommended path is to recreate the indicator in Designer. Use the
-[qualification checklist](plugins/physical-engineering/references/altium-qualification.md)
+[qualification checklist](../../../../plugins/physical-engineering/references/altium-qualification.md)
 and the files under `control` as the reference. Save the new project as
 `project\Indicator.PrjPcb` with `Indicator.PcbDoc` beside it. Use your own
 approved libraries. Check the 24 × 14 mm outline, two copper layers, header
@@ -56,21 +56,22 @@ import results separately. Continue with native recreation if import fails.
 
 ## Check the Windows result
 
-Follow the [Designer connection and export guide](plugins/physical-engineering/references/altium.md).
-Save an independent table of the actual compiled schematic pins as
-`observed.csv` in the work folder. Use UTF-8 and the header
-`Net,Designator,Pin`. Never copy the expected rows into the observation.
+Follow the [Designer connection and export guide](../../../../plugins/physical-engineering/references/altium.md).
+Compile the project. Export **Design → Netlist for Project → Protel**
+to the work folder as `Indicator.NET`. With MCP, also compare an independent
+table of compiled pins by substituting `observed.csv` below. Use UTF-8
+and the header `Net,Designator,Pin`. Keep the observed data independent.
 The example below assumes Designer dropped all three leading slashes.
 Omit each rename whose original spelling was retained.
 
 ```powershell
 py -3.14 $ad inspect .\project\Indicator.PrjPcb
-py -3.14 $ad compare-nets "$control\expected.csv" .\observed.csv `
+py -3.14 $ad compare-nets "$control\expected.csv" .\Indicator.NET `
   --rename '/VCC=VCC' --rename '/LED_A=LED_A' --rename '/RETURN=RETURN'
 ```
 
 Require a match on three nets and six pins. Investigate every difference.
-Use the [routing procedure](plugins/physical-engineering/references/altium-routing.md)
+Use the [routing procedure](../../../../plugins/physical-engineering/references/altium-routing.md)
 on a saved copy with only the LED_A connection open. Edit your copy of
 `route.json` to match the actual net spelling and review the 0.35 mm width.
 Close the saved board before staging the script.

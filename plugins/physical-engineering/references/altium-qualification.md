@@ -52,10 +52,11 @@ Start a fresh Codex session on the Windows machine. Use this prompt.
 > altium.py compare-nets. Stop on differences and show the exact pins. Keep
 > everything local and leave the original unchanged.
 
-Check three connected nets and six pins. Explain any net name changes before
-mapping them. Without MCP, read the compiled pins and run ERC in Designer,
-transcribe the actual observed pins and mark live automation untested.
-Change one pin in a **copy of the CSV** and confirm a nonzero
+Also export the project-wide [Protel v1 netlist](altium.md#compare-a-schematic-export-with-or-without-mcp)
+and compare it directly. Without MCP, use this export, run ERC in Designer
+and mark live automation untested. Check three connected nets and six pins.
+Explain any net name changes before mapping them.
+Change one pin in a **copy of the expectation** and confirm a nonzero
 comparison with the missing and extra memberships. Keep the original comparison.
 
 ## 3. Exercise edits on a disposable revision

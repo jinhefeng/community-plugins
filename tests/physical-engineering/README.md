@@ -25,7 +25,7 @@ prove that an installed Codex session loaded the skills and CAD tools.
 ## Assembly, electronics and purchasing regressions
 
 The master also exercises the Altium preview offline. It checks document
-inventory, path confinement, route preparation, pin comparisons, BOM and
+inventory, path confinement, route preparation, CSV, Protel v1 and KiCad XML pin comparisons, BOM and
 placement normalization, stale snapshots, the purchasing workbook and an
 archived rebuild. Test doubles for binary documents and reports exercise
 preservation only. The native KiCad indicator test checks the comparator

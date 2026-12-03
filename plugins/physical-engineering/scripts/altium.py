@@ -39,8 +39,8 @@ def parser():
     check.add_argument("--project", type=Path, help="Also compare the original project and selected dependencies")
     check.add_argument("--expect-sha256", help="Compare against a separately retained manifest digest")
     nets = sub.add_parser("compare-nets", help="Compare every listed schematic pin against an independent table")
-    nets.add_argument("expected", type=Path, help="Net,Designator,Pin CSV or KiCad XML netlist")
-    nets.add_argument("observed", type=Path, help="Compiled pin table from Designer, Net,Designator,Pin CSV")
+    nets.add_argument("expected", type=Path, help="Pin CSV, Protel v1 .net or KiCad XML netlist")
+    nets.add_argument("observed", type=Path, help="Designer Protel v1 .net or compiled Net,Designator,Pin CSV")
     nets.add_argument("--rename", action="append", default=[], metavar="OLD=NEW",
                       help="Explicit expected-to-observed net name mapping. Repeat for each renamed net.")
     return cli

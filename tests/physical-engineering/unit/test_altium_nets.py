@@ -57,6 +57,29 @@ class NetComparison(unittest.TestCase):
         self.assertEqual(result["extra"], {"+3V3": [["U1", "01"]], "LED_A": [["r1", "2"]],
                                            "other": [["J1", "1"]]})
 
+    def test_flat_protel_export_against_kicad_and_csv(self):
+        observed = self.observed.with_suffix(".NET")
+        source = ("[\nR1\n0603\n10k\n\n\n\n]\n[\nU1\nQFN\nIC\n]\n"
+                  "(\nLED_A\nR1-2\nU1-01\n)\n(\n+3V3\nU1-A1\n)\n")
+        observed.write_bytes(("\ufeff" + source.replace("\n", "\r\n")).encode())
+        result = compare(self.xml, observed, ["/LED_A=LED_A"])
+        self.assertEqual(result["status"], "match")
+        self.assertIn("single-pin", result["observed"]["coverage"])
+        self.assertEqual(compare(observed, self.expected, [])["status"], "match")
+        observed.write_text(source.split("(\n+3V3")[0])
+        self.assertEqual(compare(self.expected, observed, [])["missing"], {"+3V3": [["U1", "A1"]]})
+
+    def test_protel_rejects_partial_unknown_duplicate_or_ambiguous_pins(self):
+        observed = self.observed.with_suffix(".net")
+        components = "[\nU1\nQFN\nIC\n]\n[\nU1-A\nQFN\nIC\n]\n"
+        net = "(\nN\nU1-1\n)\n"
+        for suffix in (net[:-2], net + net, net + "junk", net + components, "(\nN\n)\n",
+                       "(\nN\nU1-1\n]\n", *[f"(\nN\n{x}\n)\n" for x in
+                       ("U1-A-1", "R1-1", "U1-", "U1-1 Passive", "U1-1\nU1-1")]):
+            observed.write_text(components + suffix)
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                compare(self.expected, observed, [])
+
     def test_csv_order_is_irrelevant_and_renames_are_simultaneous(self):
         self.assertEqual(compare(self.expected, self.observed, [])["status"], "match")
         self.observed.write_text(HEADER + "LED_A,U1,A1\n+3V3,R1,2\n+3V3,U1,01\n")

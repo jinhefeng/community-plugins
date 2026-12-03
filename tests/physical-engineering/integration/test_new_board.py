@@ -74,6 +74,9 @@ class NewBoard(unittest.TestCase):
                 with ZipFile(kit) as archive:
                     self.assertIsNone(archive.testzip())
                     self.assertIn(".agents/plugins/marketplace.json", archive.namelist())
+                    guide = archive.read("START-HERE.md").decode()
+                    for link in re.findall(r"\]\(([^:)]+)\)", guide):
+                        self.assertIn(link, archive.namelist())
                     archive.extractall(root / "kit")
                 compare = [sys.executable, "-IS", root / "kit/plugins/physical-engineering/scripts/altium.py",
                            "compare-nets", study / "wired/reports/after.xml", root / "kit/control/expected.csv"]
