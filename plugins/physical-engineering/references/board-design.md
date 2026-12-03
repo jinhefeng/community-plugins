@@ -1,5 +1,7 @@
 # Check and export a KiCad project
 
+For a Designer project use the [Altium workflow](altium.md). These commands expect KiCad source files.
+
 Use the [circuit tools](circuit-authoring.md) or KiCad's editors to create the
 schematic and layout. Before export, update the board from the schematic,
 review the selected footprints, refill copper zones and save both files.
