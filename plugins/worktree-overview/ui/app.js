@@ -255,6 +255,8 @@ function worktreeRows(data, byHash) {
 function cleanupBlockedReason(tree) {
   if (tree.primary) return '不能清理主工作区。';
   if (tree.active) return '当前聊天正在使用此工作区。';
+  if (tree.containsActive) return '不能清理包含当前聊天工作区的目录。';
+  if (tree.detached) return '游离 HEAD 工作区不能直接清理；请先将提交保存在分支上。';
   if (tree.locked) return '工作区已锁定，无法清理。';
   if (!tree.changes) return '无法确认工作区是否干净。';
   if (tree.changes.total) return '请先处理未提交改动，再清理工作区。';
@@ -1081,9 +1083,7 @@ async function refresh({
       if (detailDialog.open) detailDialog.close();
     }
     if (append && previousData?.root === data.root && state.branchRef === branchRef) {
-      const merged = new Map(previousData.commits.map(commit => [commit.id, commit]));
-      for (const commit of data.commits) if (!merged.has(commit.id)) merged.set(commit.id, commit);
-      data.commits = [...merged.values()];
+      data.commits = window.mergeHistoryPages(previousData.commits, data.commits);
       data.operations ??= previousData.operations;
     }
     state.data = data;

@@ -15,6 +15,8 @@
     '点击卡片切换插件视图': 'Click this card to switch the plugin view',
     '移除工作区': 'Remove worktree', '正在清理…': 'Removing…', '工作区已清理。': 'Worktree removed.', '取消': 'Cancel',
     '不能清理主工作区。': 'The primary worktree cannot be removed.', '当前聊天正在使用此工作区。': 'This worktree is used by the current chat.',
+    '不能清理包含当前聊天工作区的目录。': 'This directory contains the repository used by the current chat and cannot be removed.',
+    '游离 HEAD 工作区不能直接清理；请先将提交保存在分支上。': 'A detached worktree cannot be removed safely. Save any commits on a branch first.',
     '工作区已锁定，无法清理。': 'Unlock this worktree before removing it.', '无法确认工作区是否干净。': 'Could not verify that this worktree is clean.',
     '请先处理未提交改动，再清理工作区。': 'Commit or discard changes before removing this worktree.',
     '工作区路径无效。': 'Invalid worktree path.', '这个工作区不属于当前仓库，未执行清理。': 'This worktree does not belong to the selected repository. Nothing was removed.',

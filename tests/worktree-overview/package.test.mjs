@@ -203,6 +203,42 @@ test("cleanup refuses the primary, current, locked, and dirty worktrees", async 
   assert.equal(fs.existsSync(dirty), true);
 });
 
+test("cleanup refuses a parent worktree that contains the active nested repository", async (t) => {
+  const { removeWorktree } = await import(repositoryModule);
+  const { temporaryRoot, root } = createRepository(t);
+  const parent = addWorktree(root, temporaryRoot, "parent");
+  const nested = path.join(parent, "ignored nested repository");
+  fs.appendFileSync(path.join(root, ".git", "info", "exclude"), "\n/ignored nested repository/\n");
+  fs.mkdirSync(nested);
+  git(temporaryRoot, ["init", "-b", "main", nested]);
+  git(nested, ["config", "user.name", "Nested Worktree Test"]);
+  git(nested, ["config", "user.email", "nested-worktree-test@example.invalid"]);
+  fs.writeFileSync(path.join(nested, "README.md"), "nested active repository\n");
+  git(nested, ["add", "README.md"]);
+  git(nested, ["commit", "-m", "nested fixture"]);
+
+  await assert.rejects(removeWorktree(root, parent, nested), /包含当前聊天工作区/);
+  assert.equal(fs.existsSync(parent), true);
+  assert.equal(fs.existsSync(nested), true);
+  assert.equal(git(parent, ["status", "--porcelain"]).trim(), "");
+});
+
+test("cleanup refuses detached worktrees that may hold unreferenced commits", async (t) => {
+  const { removeWorktree } = await import(repositoryModule);
+  const { temporaryRoot, root } = createRepository(t);
+  const detached = path.join(temporaryRoot, "detached worktree");
+  git(root, ["worktree", "add", "--detach", detached]);
+  fs.writeFileSync(path.join(detached, "detached-only.txt"), "keep this commit reachable\n");
+  git(detached, ["add", "detached-only.txt"]);
+  git(detached, ["commit", "-m", "detached-only commit"]);
+  const head = git(detached, ["rev-parse", "HEAD"]).trim();
+
+  await assert.rejects(removeWorktree(root, detached), /游离 HEAD 工作区不能直接清理/);
+  assert.equal(fs.existsSync(detached), true);
+  assert.equal(git(detached, ["rev-parse", "HEAD"]).trim(), head);
+  assert.equal(git(root, ["cat-file", "-e", `${head}^{commit}`]).trim(), "");
+});
+
 test("cleanup removes only the selected clean worktree and preserves its branch", async (t) => {
   const { removeWorktree } = await import(repositoryModule);
   const { temporaryRoot, root } = createRepository(t);

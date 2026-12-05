@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { basename, isAbsolute, resolve } from 'node:path';
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
@@ -64,6 +64,12 @@ export async function removeWorktree(directory, targetPath, activeDirectory = ''
   if (realTarget === repository.root) throw new Error('不能清理主工作区。');
   const activeRoot = await worktreeRoot(activeDirectory);
   if (activeRoot && activeRoot === realTarget) throw new Error('当前聊天正在使用此工作区。');
+  if (activeRoot && isWithinPath(realTarget, activeRoot)) {
+    throw new Error('不能清理包含当前聊天工作区的目录。');
+  }
+  if (registered.detached) {
+    throw new Error('游离 HEAD 工作区不能直接清理；请先将提交保存在分支上。');
+  }
 
   let common;
   try {
@@ -192,6 +198,11 @@ async function worktreeRoot(directory) {
   }
 }
 
+function isWithinPath(parent, child) {
+  const part = relative(parent, child);
+  return part === '' || (!isAbsolute(part) && part !== '..' && !part.startsWith('..' + sep));
+}
+
 async function inspectWorktree(tree, root, mainline, activeRoot, lookup) {
   let realPath = tree.path;
   let changes;
@@ -214,6 +225,7 @@ async function inspectWorktree(tree, root, mainline, activeRoot, lookup) {
   return {
     ...tree, path: realPath, name: basename(realPath), primary: realPath === root,
     active: realPath === activeRoot,
+    containsActive: Boolean(activeRoot && isWithinPath(realPath, activeRoot)),
     changes, divergence
   };
 }
